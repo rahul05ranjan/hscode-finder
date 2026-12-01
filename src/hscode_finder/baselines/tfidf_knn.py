@@ -1,4 +1,4 @@
-"""Baseline 0: nearest neighbour over past rulings.
+"""Baseline 0: nearest neighbour over past rulings, by shared words.
 
 Find the training rulings whose descriptions share the most words with the
 new product (TF-IDF + cosine similarity) and vote on their codes. No neural
@@ -8,10 +8,10 @@ beat this number, or it isn't worth shipping.
 
 from __future__ import annotations
 
-from collections import defaultdict
 from typing import Sequence
 
 from ..data import Example
+from ._vote import vote
 
 
 class TfidfKnn:
@@ -33,13 +33,4 @@ class TfidfKnn:
         """Ranked candidate codes for each text, best first."""
         q = self._vec.transform(list(texts))
         sims = (q @ self._matrix.T).toarray()
-        out: list[list[str]] = []
-        for row in sims:
-            idx = row.argsort()[::-1][: self.k]
-            scores: dict[str, float] = defaultdict(float)
-            for i in idx:
-                if row[i] > 0:
-                    scores[self._codes[i]] += float(row[i])
-            ranked = sorted(scores, key=scores.get, reverse=True)[:top_n]
-            out.append(ranked)
-        return out
+        return vote(sims, self._codes, self.k, top_n)

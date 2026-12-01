@@ -1,6 +1,9 @@
-"""Offline tests: parsing and the baseline, using small made-up rows in the real formats."""
+"""Offline tests: parsing and the baselines, using small made-up rows in the real formats."""
 
-from hscode_finder.baselines import TfidfKnn
+import numpy as np
+
+from hscode_finder.baselines import EmbeddingKnn, TfidfKnn
+from hscode_finder.baselines._vote import vote
 from hscode_finder.data import Example, parse_cross_messages, parse_hscodecomp_row, remove_overlap
 
 
@@ -52,3 +55,32 @@ def test_tfidf_knn_ranks_similar_product_first():
     preds = model.predict(["steel pipe fitting, cast, flanged"])
     assert preds[0][0].startswith("7307")
     assert all(p.startswith("7307") for p in preds[0])
+
+
+def _bag_of_words_encoder(vocab):
+    """A stand-in for a sentence-embedding model: counts of a few words."""
+
+    def encode(texts):
+        return np.array([[t.lower().count(w) for w in vocab] for t in texts], dtype=float)
+
+    return encode
+
+
+def test_embedding_knn_with_fake_encoder():
+    train = [
+        Example("knitted cotton t-shirt", "6109100012", "cross"),
+        Example("cotton t-shirt knitted for women", "6109100040", "cross"),
+        Example("steel pipe fitting", "7307199060", "cross"),
+    ]
+    enc = _bag_of_words_encoder(["cotton", "shirt", "steel", "pipe"])
+    model = EmbeddingKnn(enc, k=2).fit(train)
+    preds = model.predict(["pipe made of steel", "cotton shirt"])
+    assert preds[0][0] == "7307199060"
+    assert preds[1][0].startswith("6109")
+
+
+def test_vote_weights_by_similarity_and_skips_non_positive():
+    sims = np.array([[0.9, 0.2, 0.3, -0.5]])
+    codes = ["A", "B", "B", "C"]
+    assert vote(sims, codes, k=4, top_n=5) == [["A", "B"]]  # A=0.9 beats B=0.5; C never votes
+    assert vote(sims, codes, k=1, top_n=5) == [["A"]]

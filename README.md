@@ -1,5 +1,7 @@
 # hscode-finder
 
+[![tests](https://github.com/rahul05ranjan/hscode-finder/actions/workflows/tests.yml/badge.svg)](https://github.com/rahul05ranjan/hscode-finder/actions/workflows/tests.yml)
+
 **A small, open model that suggests the right HS / HSN code for a product, from a plain-text description.**
 
 > Status: early development (week 1 of an 8-week plan). The model is not released yet. This repo has the plan, the research behind it, and the evaluation code.
@@ -52,12 +54,17 @@ Full plan: [docs/PLAN.md](docs/PLAN.md).
 ```bash
 git clone https://github.com/rahul05ranjan/hscode-finder
 cd hscode-finder
-pip install -e ".[data,dev]"
+pip install -e ".[train,dev]"
 pytest                                   # offline unit tests
-python scripts/run_baseline.py --hscodecomp --out results/baseline_tfidf.json
+python scripts/run_baseline.py --model both --hscodecomp --out results/baselines.json
 ```
 
-`run_baseline.py` downloads the public datasets, removes training rulings that overlap the test sets, and scores a simple word-matching baseline. Every model in this project has to beat it.
+`run_baseline.py` downloads the public datasets, removes training rulings that overlap the test sets, and scores two baselines:
+
+- **Word matching (TF-IDF):** finds past rulings that share the most words.
+- **Off-the-shelf embeddings:** finds past rulings with the closest meaning, using a general sentence-embedding model with no fine-tuning.
+
+Every model in this project has to beat both.
 
 ## Repo layout
 
@@ -66,7 +73,7 @@ src/hscode_finder/
   codes.py        HS code cleanup and level-by-level comparison
   metrics.py      accuracy at 2/4/6/10 digits, avg. digits correct, top-k
   data.py         loaders for CROSS rulings and HSCodeComp, overlap removal
-  baselines/      TF-IDF nearest-neighbour baseline
+  baselines/      TF-IDF and embedding nearest-neighbour baselines
 scripts/          runnable experiments
 tests/            offline unit tests
 docs/             plan, research notes
