@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "hscode-finder"
+version = "0.0.1"
+description = "A small, open model that suggests HS / HSN customs and GST codes for product descriptions."
+readme = "README.md"
+license = { text = "Apache-2.0" }
+requires-python = ">=3.10"
+authors = [{ name = "rahul05ranjan" }]
+keywords = ["hs-code", "hsn", "gst", "customs", "tariff", "classification", "nlp"]
+classifiers = [
+  "License :: OSI Approved :: Apache Software License",
+  "Programming Language :: Python :: 3",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+dependencies = ["scikit-learn>=1.3", "numpy>=1.24"]
+
+[project.optional-dependencies]
+data = ["datasets>=2.18"]
+train = ["datasets>=2.18", "sentence-transformers>=3.0", "transformers>=4.44", "torch>=2.2"]
+dev = ["pytest>=8"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
